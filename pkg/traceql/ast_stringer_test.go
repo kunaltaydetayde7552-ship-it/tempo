@@ -2,6 +2,7 @@ package traceql
 
 import (
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -61,6 +62,31 @@ func TestStringerRoundtrip(t *testing.T) {
 			require.NoError(t, err)
 			require.Equal(t, q, expr.String())
 		})
+	}
+}
+
+func TestStringerRoundtripParentScopedLiteralAttributes(t *testing.T) {
+	for _, tc := range []struct {
+		query string
+		attr  string
+	}{
+		{`{ parent."span.foo" = "bar" }`, `parent."span.foo"`},
+		{`{ parent."resource.service.name" = "tempo" }`, `parent."resource.service.name"`},
+	} {
+		expr, err := ParseNoOptimizations(tc.query)
+		if err != nil {
+			t.Fatalf("parse %q: %v", tc.query, err)
+		}
+		got := expr.String()
+		if !strings.Contains(got, tc.attr) {
+			t.Errorf("String() = %q, did not preserve quoted parent attribute %q", got, tc.attr)
+		}
+		roundTrip, err := ParseNoOptimizations(got)
+		if err != nil {
+			t.Errorf("round-trip parse %q: %v", got, err)
+		} else if roundTrip.String() != got {
+			t.Errorf("second String() = %q, want stable %q", roundTrip.String(), got)
+		}
 	}
 }
 

@@ -178,8 +178,13 @@ func (a Attribute) String() string {
 		scope += "."
 	}
 
+	// Parent attributes whose names begin with a scope prefix must remain
+	// quoted. Without the quotes, e.g. parent."span.foo" is re-parsed as
+	// parent.span.foo and refers to a different attribute.
+	parentLiteralScope := a.Parent && a.Scope == AttributeScopeNone &&
+		(strings.HasPrefix(att, "span.") || strings.HasPrefix(att, "resource."))
 	// does attr contain something that can't be emitted unquoted
-	if ContainsNonAttributeRune(att) || strings.ContainsRune(att, '"') {
+	if parentLiteralScope || ContainsNonAttributeRune(att) || strings.ContainsRune(att, '"') {
 		att = `"` + attributeIdentEscaper.Replace(att) + `"`
 	}
 

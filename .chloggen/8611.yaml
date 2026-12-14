@@ -1,0 +1,4 @@
+component: traceql
+change_type: bug_fix
+issues: [8611]
+note: Preserve quoted parent span and resource attributes when formatting TraceQL.
