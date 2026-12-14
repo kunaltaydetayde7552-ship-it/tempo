@@ -178,8 +178,17 @@ func (a Attribute) String() string {
 		scope += "."
 	}
 
-	// does attr contain something that can't be emitted unquoted
-	if ContainsNonAttributeRune(att) || strings.ContainsRune(att, '"') {
+	// A parent-scoped attribute name beginning with span. or resource. must be
+	// quoted. Without the quotes the parser interprets that prefix as an
+	// explicit scope, changing parent."span.foo" into parent.span.foo.
+	//
+	// This is only needed for the unscoped parent form: parent.span.foo and
+	// parent.resource.foo are already explicit scopes and should remain so.
+	needsParentScopeQuote := a.Parent && a.Scope == AttributeScopeNone &&
+		(strings.HasPrefix(att, "span.") || strings.HasPrefix(att, "resource."))
+
+	// Does attr contain something that can't be emitted unquoted?
+	if needsParentScopeQuote || ContainsNonAttributeRune(att) || strings.ContainsRune(att, '"') {
 		att = `"` + attributeIdentEscaper.Replace(att) + `"`
 	}
 

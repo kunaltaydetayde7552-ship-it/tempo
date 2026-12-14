@@ -66,6 +66,13 @@ func TestStringerRoundtrip(t *testing.T) {
 
 func TestStringerAttributeNameWithQuote(t *testing.T) {
 	queries := []string{
+		// Parent-scoped literal names beginning with a scope keyword must keep
+		// their quotes, including when rendered by by() and select().
+		`{ parent."span.foo" = 1 }`,
+		`{ parent."resource.foo" = 1 }`,
+		`{ .service.name = "tempo" } | by(parent."span.foo")`,
+		`{ .service.name = "tempo" } | by(parent."resource.foo")`,
+		`{ .service.name = "tempo" } | select(parent."span.foo")`,
 		// " and \ escapes
 		`{ ."foo\" = \"bar" = "v" }`,
 		`{ ."a\\b" = "v" }`,
